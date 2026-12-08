@@ -4,6 +4,9 @@ pub use error::DnsError;
 mod header;
 pub use header::Header;
 
+mod name;
+pub use name::Label;
+
 mod params;
 pub use params::Opcode;
 pub use params::Rcode;
