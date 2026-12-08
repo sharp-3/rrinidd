@@ -1,10 +1,11 @@
 use crate::dns::DnsError::{self, UnexpectedEof};
 use crate::dns::wire::FromWire;
+use crate::dns::wire::label_offsets::LabelOffsets;
 
 pub struct Reader<'a> {
     packet: &'a [u8],
     offset: usize,
-    labels: [u8; 2047], // (0x3FFF - 0x000C) / u8::BITS
+    labels: LabelOffsets,
 }
 
 impl<'a> Reader<'a> {
@@ -12,8 +13,24 @@ impl<'a> Reader<'a> {
         Self {
             packet,
             offset: 0,
-            labels: [0; 2047],
+            labels: LabelOffsets::new(),
         }
+    }
+
+    pub fn offset(&self) -> usize {
+        self.offset
+    }
+
+    pub(crate) fn packet(&self) -> &'a [u8] {
+        self.packet
+    }
+
+    pub(crate) fn mark_label(&mut self, offset: usize) {
+        self.labels.insert(offset);
+    }
+
+    pub(crate) fn is_label(&self, offset: usize) -> bool {
+        self.labels.contains(offset)
     }
 
     pub fn peek_bytes(&self, len: usize) -> Result<&'a [u8], DnsError> {

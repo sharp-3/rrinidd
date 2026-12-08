@@ -9,3 +9,6 @@ pub use name::Name;
 
 mod name_buf;
 pub use name_buf::NameBuf;
+
+mod name_ref;
+pub use name_ref::NameRef;

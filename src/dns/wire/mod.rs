@@ -1,3 +1,4 @@
+mod label_offsets;
 mod reader;
 pub use reader::Reader;
 mod writer;

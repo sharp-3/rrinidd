@@ -4,8 +4,9 @@ use std::iter;
 use std::ops::Deref;
 use std::str::FromStr;
 
-use crate::dns::DnsError;
-use crate::dns::name::{Label, Name};
+use crate::dns::name::{Label, Name, NameRef};
+use crate::dns::wire::FromWire;
+use crate::dns::{DnsError, Reader};
 
 /// 自前で持つドメイン名
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -69,6 +70,12 @@ impl ToOwned for Name {
 
     fn to_owned(&self) -> NameBuf {
         NameBuf::from(self)
+    }
+}
+
+impl<'a> FromWire<'a> for NameBuf {
+    fn from_wire(reader: &mut Reader<'a>) -> Result<Self, DnsError> {
+        Ok(reader.read::<NameRef>()?.to_name_buf())
     }
 }
 
