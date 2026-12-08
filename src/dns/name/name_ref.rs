@@ -1,9 +1,9 @@
 use std::fmt;
 
+use crate::dns::name::Name;
 use crate::dns::name::labels::{Labels, Step, fmt_labels, step};
-use crate::dns::name::{Name, NameBuf};
-use crate::dns::wire::FromWire;
-use crate::dns::{DnsError, Reader};
+use crate::dns::wire::{FromWire, ToWire};
+use crate::dns::{DnsError, Reader, Writer};
 
 /// パケット中の検査済みのドメイン名
 #[derive(Clone, Copy)]
@@ -15,20 +15,6 @@ pub struct NameRef<'a> {
 impl<'a> NameRef<'a> {
     pub fn labels(&self) -> Labels<'a> {
         Labels::new(self.packet, self.offset)
-    }
-
-    pub fn to_name_buf(&self) -> NameBuf {
-        let mut bytes = Vec::new();
-        for label in self.labels() {
-            bytes.push(label.len() as u8);
-            bytes.extend_from_slice(label.as_bytes());
-        }
-        bytes.push(0);
-        NameBuf::from_vec_unchecked(bytes)
-    }
-
-    pub fn eq_ignore_ascii_case(&self, other: &Name) -> bool {
-        self.labels().eq_ignore_ascii_case(other.labels())
     }
 }
 
@@ -66,6 +52,12 @@ impl<'a> FromWire<'a> for NameRef<'a> {
             packet,
             offset: start,
         })
+    }
+}
+
+impl ToWire for NameRef<'_> {
+    fn to_wire(&self, writer: &mut Writer) -> Result<(), DnsError> {
+        writer.write_name(self, false)
     }
 }
 

@@ -31,6 +31,7 @@ pub(super) fn step(bytes: &[u8], pos: usize) -> Result<Step<'_>, DnsError> {
 }
 
 /// 検査済みのドメイン名のラベルを先頭から返す
+#[derive(Clone)]
 pub struct Labels<'a> {
     bytes: &'a [u8],
     pos: usize,

@@ -5,6 +5,7 @@ mod header;
 pub use header::Header;
 
 mod name;
+pub use name::DomainName;
 pub use name::Label;
 pub use name::Labels;
 pub use name::Name;

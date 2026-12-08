@@ -1,6 +1,6 @@
 use crate::dns::wire::ToWire;
 use crate::dns::wire::label_offsets::LabelOffsets;
-use crate::dns::{DnsError, Labels, Name};
+use crate::dns::{DnsError, DomainName, Labels};
 
 pub struct Writer {
     packet: Vec<u8>,
@@ -35,28 +35,26 @@ impl Writer {
         value.to_wire(self)
     }
 
-    pub fn write_name(&mut self, name: &Name, compress: bool) -> Result<(), DnsError> {
-        let bytes = name.as_bytes();
+    pub fn write_name(&mut self, name: &impl DomainName, compress: bool) -> Result<(), DnsError> {
         let start = self.packet.len();
-        let mut pos = 0;
-        for label in name.labels() {
-            if compress && let Some(target) = self.find_name(bytes, pos, start) {
+        let mut rest = name.labels();
+        while let Some(label) = rest.clone().next() {
+            if compress && let Some(target) = self.find_name(rest.clone(), start) {
                 return self.write(&(0xc000 | target as u16));
             }
+            rest.next();
             self.labels.insert(self.packet.len());
-            self.write_bytes(&bytes[pos..pos + 1 + label.len()])?;
-            pos += 1 + label.len();
+            self.write(&(label.len() as u8))?;
+            self.write_bytes(label.as_bytes())?;
         }
         self.write_bytes(&[0])
     }
 
-    fn find_name(&self, name: &[u8], pos: usize, before: usize) -> Option<usize> {
+    fn find_name(&self, name: Labels<'_>, before: usize) -> Option<usize> {
         self.labels
             .iter()
             .take_while(|&offset| offset < before)
-            .find(|&offset| {
-                Labels::new(&self.packet, offset).eq_ignore_ascii_case(Labels::new(name, pos))
-            })
+            .find(|&offset| Labels::new(&self.packet, offset).eq_ignore_ascii_case(name.clone()))
     }
 
     pub fn into_bytes(self) -> Vec<u8> {

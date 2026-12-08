@@ -4,9 +4,9 @@ use std::iter;
 use std::ops::Deref;
 use std::str::FromStr;
 
-use crate::dns::name::{Label, Name, NameRef};
-use crate::dns::wire::FromWire;
-use crate::dns::{DnsError, Reader};
+use crate::dns::name::{DomainName, Label, Labels, Name, NameRef};
+use crate::dns::wire::{FromWire, ToWire};
+use crate::dns::{DnsError, Reader, Writer};
 
 /// 自前で持つドメイン名
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -17,7 +17,13 @@ impl NameBuf {
         Self(vec![0])
     }
 
-    pub(super) fn from_vec_unchecked(bytes: Vec<u8>) -> Self {
+    pub(super) fn from_labels(labels: Labels<'_>) -> Self {
+        let mut bytes = Vec::new();
+        for label in labels {
+            bytes.push(label.len() as u8);
+            bytes.extend_from_slice(label.as_bytes());
+        }
+        bytes.push(0);
         Self(bytes)
     }
 
@@ -76,6 +82,12 @@ impl ToOwned for Name {
 impl<'a> FromWire<'a> for NameBuf {
     fn from_wire(reader: &mut Reader<'a>) -> Result<Self, DnsError> {
         Ok(reader.read::<NameRef>()?.to_name_buf())
+    }
+}
+
+impl ToWire for NameBuf {
+    fn to_wire(&self, writer: &mut Writer) -> Result<(), DnsError> {
+        writer.write_name(self, false)
     }
 }
 

@@ -1,3 +1,6 @@
+mod domain_name;
+pub use domain_name::DomainName;
+
 mod label;
 pub use label::Label;
 
