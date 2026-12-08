@@ -63,7 +63,7 @@ impl Name {
 
 impl ToWire for Name {
     fn to_wire(&self, writer: &mut Writer) -> Result<(), DnsError> {
-        writer.write_bytes(&self.0)
+        writer.write_name(self, false)
     }
 }
 

@@ -37,11 +37,11 @@ pub struct Labels<'a> {
 }
 
 impl<'a> Labels<'a> {
-    pub(super) fn new(bytes: &'a [u8], pos: usize) -> Self {
+    pub(crate) fn new(bytes: &'a [u8], pos: usize) -> Self {
         Self { bytes, pos }
     }
 
-    pub(super) fn eq_ignore_ascii_case(self, other: Labels<'_>) -> bool {
+    pub(crate) fn eq_ignore_ascii_case(self, other: Labels<'_>) -> bool {
         let mut other = other;
         for label in self {
             match other.next() {
