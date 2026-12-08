@@ -12,4 +12,12 @@ pub enum DnsError {
     EmptyLabel,
     #[error("label too long: {0} bytes (max 63)")]
     LabelTooLong(usize),
+    #[error("name too long (max 255 bytes)")]
+    NameTooLong,
+    #[error("invalid label type: {0:#04x}")]
+    InvalidLabelType(u8),
+    #[error("invalid compression pointer: {0:#06x}")]
+    InvalidPointer(usize),
+    #[error("trailing data after name")]
+    TrailingData,
 }

@@ -6,6 +6,8 @@ pub use header::Header;
 
 mod name;
 pub use name::Label;
+pub use name::Labels;
+pub use name::Name;
 
 mod params;
 pub use params::Opcode;
