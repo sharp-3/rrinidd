@@ -1,34 +1,33 @@
 mod dns;
 
-use dns::{DnsError, Header, Opcode, Rcode, Reader, Writer};
+use std::net::UdpSocket;
 
-fn main() -> Result<(), DnsError> {
-    let header = Header {
-        id: 0x3904,
-        qr: false,
-        opcode: Opcode::QUERY,
-        aa: false,
-        tc: false,
-        rd: true,
-        ra: false,
-        ad: true,
-        cd: false,
-        rcode: Rcode::NOERROR,
-        qdcount: 1,
-        ancount: 0,
-        nscount: 0,
-        arcount: 0,
-    };
+use dns::Reader;
 
-    let mut writer = Writer::new();
-    writer.write(&header)?;
-    let bytes = writer.into_bytes();
-    println!("written: {}", hex(&bytes));
+const LISTEN_ADDR: &str = "127.0.0.1:5300";
 
-    let decoded: Header = Reader::new(&bytes).read()?;
-    println!("decoded: {decoded:#?}");
-    println!("roundtrip: {}", decoded == header);
-    Ok(())
+fn main() -> std::io::Result<()> {
+    let socket = UdpSocket::bind(LISTEN_ADDR)?;
+    println!("listening on udp://{LISTEN_ADDR}");
+
+    let mut buf = [0u8; 65535];
+    loop {
+        let (len, src) = match socket.recv_from(&mut buf) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("recv error: {e}");
+                continue;
+            }
+        };
+        let packet = &buf[..len];
+
+        let mut reader = Reader::new(packet);
+        match reader.read::<u16>() {
+            Ok(id) => println!("{src}: {len} bytes, id=0x{id:04x}"),
+            Err(e) => println!("{src}: {len} bytes, {e}"),
+        }
+        println!("  {}", hex(packet));
+    }
 }
 
 fn hex(bytes: &[u8]) -> String {
