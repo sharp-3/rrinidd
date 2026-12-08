@@ -1,56 +1,42 @@
 mod dns;
 
-use dns::{
-    Class, DnsError, Header, Name, NameBuf, NameRef, Opcode, Question, Rcode, Reader, Rtype, Writer,
-};
+use std::net::UdpSocket;
 
-fn main() -> Result<(), DnsError> {
-    let www = Question {
-        qname: "www.example.com.".parse::<NameBuf>()?,
-        qtype: Rtype::A,
-        qclass: Class::IN,
-    };
-    let mx = Question {
-        qname: Name::from_bytes(b"\x07EXAMPLE\x03com\x00")?,
-        qtype: Rtype::MX,
-        qclass: Class::IN,
-    };
+use dns::{DnsError, Header, NameRef, Question, Reader};
 
-    let mut writer = Writer::new();
-    writer.write(&header(2))?;
-    writer.write(&www)?;
-    writer.write(&mx)?;
-    let packet = writer.into_bytes();
-    println!("written: {}", hex(&packet[Header::LEN..]));
+const LISTEN_ADDR: &str = "127.0.0.1:5300";
 
-    let mut reader = Reader::new(&packet);
-    let header: Header = reader.read()?;
-    let first: Question<NameRef> = reader.read()?;
-    let second: Question<NameBuf> = reader.read()?;
-    println!("qdcount={}", header.qdcount);
-    println!("Question<NameRef>: {first}");
-    println!("Question<NameBuf>: {second}");
-    println!("to_buf: {:?}", first.to_buf());
-    Ok(())
+fn main() -> std::io::Result<()> {
+    let socket = UdpSocket::bind(LISTEN_ADDR)?;
+    println!("listening on udp://{LISTEN_ADDR}");
+
+    let mut buf = [0u8; 65535];
+    loop {
+        let (len, src) = match socket.recv_from(&mut buf) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("recv error: {e}");
+                continue;
+            }
+        };
+        let packet = &buf[..len];
+
+        println!("{src}: {len} bytes");
+        if let Err(e) = dump(&mut Reader::new(packet)) {
+            println!("  {e}");
+        }
+        println!("  {}", hex(packet));
+    }
 }
 
-fn header(qdcount: u16) -> Header {
-    Header {
-        id: 0,
-        qr: false,
-        opcode: Opcode::QUERY,
-        aa: false,
-        tc: false,
-        rd: false,
-        ra: false,
-        ad: false,
-        cd: false,
-        rcode: Rcode::NOERROR,
-        qdcount,
-        ancount: 0,
-        nscount: 0,
-        arcount: 0,
+fn dump(reader: &mut Reader<'_>) -> Result<(), DnsError> {
+    let header: Header = reader.read()?;
+    println!("  {header:?}");
+    for _ in 0..header.qdcount {
+        let question: Question<NameRef> = reader.read()?;
+        println!("  question: {question}");
     }
+    Ok(())
 }
 
 fn hex(bytes: &[u8]) -> String {
