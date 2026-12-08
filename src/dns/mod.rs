@@ -12,8 +12,10 @@ pub use name::NameBuf;
 pub use name::NameRef;
 
 mod params;
+pub use params::Class;
 pub use params::Opcode;
 pub use params::Rcode;
+pub use params::Rtype;
 
 mod wire;
 pub use wire::FromWire;

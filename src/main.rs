@@ -2,7 +2,7 @@ mod dns;
 
 use std::net::UdpSocket;
 
-use dns::{DnsError, Header, NameRef, Reader};
+use dns::{Class, DnsError, Header, NameRef, Reader, Rtype};
 
 const LISTEN_ADDR: &str = "127.0.0.1:5300";
 
@@ -34,9 +34,9 @@ fn dump(reader: &mut Reader<'_>) -> Result<(), DnsError> {
     println!("  {header:?}");
     for _ in 0..header.qdcount {
         let qname: NameRef = reader.read()?;
-        let qtype: u16 = reader.read()?;
-        let qclass: u16 = reader.read()?;
-        println!("  question: {qname} type={qtype} class={qclass}");
+        let qtype: Rtype = reader.read()?;
+        let qclass: Class = reader.read()?;
+        println!("  question: {qname} {qclass} {qtype}");
     }
     Ok(())
 }
