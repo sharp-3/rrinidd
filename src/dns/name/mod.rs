@@ -1,6 +1,9 @@
 mod domain_name;
 pub use domain_name::DomainName;
 
+mod ignore_ascii_case;
+pub use ignore_ascii_case::IgnoreAsciiCase;
+
 mod label;
 pub use label::Label;
 

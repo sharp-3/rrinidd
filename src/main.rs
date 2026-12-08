@@ -1,12 +1,19 @@
 mod dns;
 
+use std::collections::HashSet;
 use std::net::UdpSocket;
 
-use dns::{DnsError, Header, NameRef, Question, Reader};
+use dns::{DnsError, DomainName, Header, IgnoreAsciiCase, NameBuf, NameRef, Question, Reader};
 
 const LISTEN_ADDR: &str = "127.0.0.1:5300";
+const KNOWN_NAMES: [&str; 2] = ["example.com.", "www.example.com."];
 
 fn main() -> std::io::Result<()> {
+    let known: HashSet<IgnoreAsciiCase<NameBuf>> = KNOWN_NAMES
+        .iter()
+        .map(|s| IgnoreAsciiCase(s.parse().expect("valid name")))
+        .collect();
+
     let socket = UdpSocket::bind(LISTEN_ADDR)?;
     println!("listening on udp://{LISTEN_ADDR}");
 
@@ -22,19 +29,23 @@ fn main() -> std::io::Result<()> {
         let packet = &buf[..len];
 
         println!("{src}: {len} bytes");
-        if let Err(e) = dump(&mut Reader::new(packet)) {
+        if let Err(e) = dump(&mut Reader::new(packet), &known) {
             println!("  {e}");
         }
         println!("  {}", hex(packet));
     }
 }
 
-fn dump(reader: &mut Reader<'_>) -> Result<(), DnsError> {
+fn dump(
+    reader: &mut Reader<'_>,
+    known: &HashSet<IgnoreAsciiCase<NameBuf>>,
+) -> Result<(), DnsError> {
     let header: Header = reader.read()?;
     println!("  {header:?}");
     for _ in 0..header.qdcount {
         let question: Question<NameRef> = reader.read()?;
-        println!("  question: {question}");
+        let is_known = known.contains(&IgnoreAsciiCase(question.qname.to_name_buf()));
+        println!("  question: {question} known={is_known}");
     }
     Ok(())
 }
