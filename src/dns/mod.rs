@@ -18,6 +18,9 @@ pub use params::Opcode;
 pub use params::Rcode;
 pub use params::Rtype;
 
+mod question;
+pub use question::Question;
+
 mod wire;
 pub use wire::FromWire;
 pub use wire::Reader;
