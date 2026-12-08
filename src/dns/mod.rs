@@ -1,6 +1,9 @@
 mod error;
 pub use error::DnsError;
 
+mod header;
+pub use header::Header;
+
 mod params;
 pub use params::Opcode;
 pub use params::Rcode;
