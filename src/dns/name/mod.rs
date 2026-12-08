@@ -6,3 +6,6 @@ pub use labels::Labels;
 
 mod name;
 pub use name::Name;
+
+mod name_buf;
+pub use name_buf::NameBuf;

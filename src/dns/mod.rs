@@ -8,6 +8,7 @@ mod name;
 pub use name::Label;
 pub use name::Labels;
 pub use name::Name;
+pub use name::NameBuf;
 
 mod params;
 pub use params::Opcode;

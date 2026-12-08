@@ -1,36 +1,46 @@
 mod dns;
 
-use dns::{DnsError, Name, Writer};
+use std::collections::HashMap;
+
+use dns::{DnsError, Label, Name, NameBuf};
 
 fn main() -> Result<(), DnsError> {
-    let name = Name::from_bytes(b"\x03www\x07Example\x03com\x00")?;
-    println!("{name:?}: len={} labels={}", name.len(), name.label_count());
-    for label in name.labels() {
-        println!("  {label:?}");
+    let inputs = [
+        "www.example.com.",
+        ".",
+        "a\\.b.example.",
+        "\\065\\066c.",
+        "www.example.com",
+        "a..b.",
+        "\\256.",
+        "",
+    ];
+    for s in inputs {
+        println!("{s:?}: {:?}", s.parse::<NameBuf>());
     }
 
-    let root = Name::from_bytes(b"\x00")?;
-    println!("{root:?}: is_root={}", root.is_root());
-
-    let inputs: [&[u8]; 4] = [b"\x03www", b"\x03www\x00\x00", b"\xc0\x0c", b"\x40"];
-    for bytes in inputs {
-        println!("{}: {:?}", hex(bytes), Name::from_bytes(bytes));
+    let mut name = NameBuf::root();
+    for label in ["www", "example", "com"] {
+        name.push_label(Label::from_bytes(label.as_bytes())?)?;
+        println!("push_label({label:?}): {name}");
     }
 
-    let lower = Name::from_bytes(b"\x03www\x07example\x03com\x00")?;
-    println!("{name} == {lower}: {}", name == lower);
-    println!("eq_ignore_ascii_case: {}", name.eq_ignore_ascii_case(lower));
+    let borrowed: &Name = &name;
+    println!("deref: {borrowed:?} labels={}", borrowed.label_count());
+    println!("to_owned: {:?}", borrowed.to_owned());
 
-    let mut writer = Writer::new();
-    writer.write(name)?;
-    println!("written: {}", hex(&writer.into_bytes()));
+    let mut zones = HashMap::new();
+    zones.insert("example.com.".parse::<NameBuf>()?, "zone");
+    let key = Name::from_bytes(b"\x07example\x03com\x00")?;
+    println!("lookup by &Name: {:?}", zones.get(key));
+
+    let long = Label::from_bytes(&[b'a'; 63])?;
+    let mut name = NameBuf::root();
+    let err = loop {
+        if let Err(e) = name.push_label(long) {
+            break e;
+        }
+    };
+    println!("push_label until full: len={} {err}", name.len());
     Ok(())
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect::<Vec<_>>()
-        .join(" ")
 }

@@ -18,6 +18,10 @@ pub enum DnsError {
     InvalidLabelType(u8),
     #[error("invalid compression pointer: {0:#06x}")]
     InvalidPointer(usize),
+    #[error("relative name")]
+    RelativeName,
+    #[error("invalid escape")]
+    InvalidEscape,
     #[error("trailing data after name")]
     TrailingData,
 }
