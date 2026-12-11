@@ -18,6 +18,15 @@ impl<'a> NameRef<'a> {
     }
 }
 
+impl Name {
+    pub fn as_name_ref(&self) -> NameRef<'_> {
+        NameRef {
+            packet: self.as_bytes(),
+            offset: 0,
+        }
+    }
+}
+
 impl<'a> FromWire<'a> for NameRef<'a> {
     fn from_wire(reader: &mut Reader<'a>) -> Result<Self, DnsError> {
         let packet = reader.packet();
